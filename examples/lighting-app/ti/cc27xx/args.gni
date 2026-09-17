@@ -72,7 +72,13 @@ matter_software_ver_str = "1.0.1+1"
 
 custom_factory_data = false
 
-# NOTE: LwIP is no longer supported, these options must stay the same
+# OTA secondary slot location: "offchip" or "onchip".
+# Off-chip (external SPI flash) is the default for both CC27XXX10 and CC27XXX20.
+# On CC27XXX10 this is a no-op since off-chip is the only supported mode.
+# To use on-chip OTA (secondary slot in internal Bank 1) on CC27XXX20, pass
+# chip_ti_ota_slot="onchip" in your gn gen --args invocation.
+chip_ti_ota_slot = "offchip"
+
 chip_system_config_use_openthread_inet_endpoints = true
 chip_inet_config_enable_tcp_endpoint = false
 chip_with_lwip = false

@@ -27,6 +27,7 @@ import("${chip_root}/src/platform/device.gni")
 import("${dir_pw_build}/python.gni")
 
 import("ti_simplelink_board.gni")
+import("${chip_root}/src/platform/ti/cc27xx/ota_offchip_config.gni")
 
 if(ti_simplelink_device_family == "cc13x4_26x4" || ti_simplelink_device_family == "cc32xx" ||
    ti_simplelink_device_family == "cc27xx") {
@@ -218,7 +219,12 @@ template("ti_sysconfig") {
       "-fno-unwind-tables",
       "-znoexecstack",
     ]
-    cflags = [ "-Wno-sign-compare" ]
+    cflags = [
+      "-Wno-sign-compare",
+    ]
+    cflags_c = [
+      "-Wno-override-init",
+    ]
     defines = [
       "CC23X0",
     ]
@@ -274,6 +280,11 @@ template("ti_sysconfig") {
       silk_log_define = "SL_FALSE"
     }
 
+    # Second word passed via --scriptArgs, joined with a comma rather than a
+    # space since a space-separated value doesn't survive as one shell
+    # argument through ninja. chip_cc27xx.syscfg splits argv[1] on "," itself.
+    script_args = "${silk_log_define},${chip_ti_ota_slot}"
+
     if (ti_simplelink_device == "") {
       args = [
         ti_sysconfig_root,
@@ -289,7 +300,7 @@ template("ti_sysconfig") {
         "--rtos",
         rtos,
         "--scriptArgs",
-        silk_log_define,
+        script_args,
       ]
       if(ti_simplelink_device_family == "cc35xx"){
         args += [
@@ -313,7 +324,7 @@ template("ti_sysconfig") {
         "--rtos",
         rtos,
         "--scriptArgs",
-        silk_log_define,
+        script_args,
       ]
     }
 

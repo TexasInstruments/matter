@@ -16,7 +16,7 @@ import("//build_overrides/chip.gni")
 
 import("${chip_root}/src/platform/device.gni")
 
-import("../factory_data_config.gni")
+import("${chip_root}/src/platform/ti/factory_data_config.gni")
 
 assert(chip_device_platform == "cc13x4_26x4")
 

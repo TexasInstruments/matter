@@ -74,8 +74,15 @@ for(var setting in ccfgSettings)
     CCFG[setting] = ccfgSettings[setting];
 }
 
-/* disable CCFG for OTA-able application */
-//CCFG.enableCodeGeneration = false;
+/* CCFG lives at a single fixed flash address (0x4e020000) shared with
+ * MCUBoot's own CCFG record. MCUBoot's build (mcuboot.syscfg) sets
+ * pBldrVtor = 0x0 so the boot ROM vectors to MCUBoot on reset. Since the
+ * app is flashed after MCUBoot and would otherwise emit a CCFG with the
+ * default pBldrVtor (CCFG_BC_PBLDR_USE_FCFG), overwriting MCUBoot's
+ * record so the boot ROM never vectors to MCUBoot again, mirror the same
+ * setting here so either image's CCFG is equivalent. */
+CCFG.bldrSetting = "User-specific bootloader";
+CCFG.pBldrVtor    = 0x0000000;
 
 
 /* RF */
@@ -95,24 +102,50 @@ var board      = system.deviceData.board.name;
 
 const deviceId = system.deviceData.deviceId;
 
+/* argv[1] is --scriptArgs: "<SILK log define>,<offchip|onchip>". */
+const scriptArgParts = (typeof argv !== 'undefined' && argv[1]) ? argv[1].split(',') : [];
+const otaSlotOffchip = (scriptArgParts[1] === 'offchip');
+
 /* NVS */
 NVS1.$name                    = "CONFIG_NVSINTERNAL";
 
-if (deviceId.match(/cc2755p20/i)) 
+if (deviceId.match(/CC27..(R|P)20/i))
 {
-    NVS1.internalFlash.regionBase = 0x1E1000;
+    /* CC27XXX20 (2 MB): NVS after secondary slot, before KeyStore (0x1E6000) */
+    NVS1.internalFlash.regionBase = 0x1E0000;
     NVS1.internalFlash.regionSize = 0x6000;
 }
-else
+else if (deviceId.match(/CC27..(R|P)10/i))
 {
-    NVS1.internalFlash.regionBase = 0xE1000;
+    /* CC27XXX10 (1 MB): NVS after primary slot (0xE0000-0xE6000), before
+     * KeyStore/HSM — same layout pattern as X20 (NVS follows the last slot).
+     */
+    NVS1.internalFlash.regionBase = 0xE0000;
     NVS1.internalFlash.regionSize = 0x6000;
 }
 
 
 NVS2.$name                                 = "CONFIG_NVSEXTERNAL";
-NVS2.nvsType                               = "External"; // NVS Region Type
-NVS2.$hardware                             = system.deviceData.board.components.MX25R8035F;
+
+if (deviceId.match(/CC27..(R|P)20/i) && !otaSlotOffchip)
+{
+    /* CC27XXX20 (2 MB, on-chip OTA): MCUBoot secondary slot in internal
+     * flash at 0x100000 (see flash_map_backend.h). NVSLPF3 "Pointer"
+     * regionType resolves NVS_Attrs.regionBase directly to this address.
+     */
+    NVS2.nvsType                   = "Internal";
+    NVS2.internalFlash.regionType  = "Pointer";
+    NVS2.internalFlash.regionBase  = 0x100000;
+    NVS2.internalFlash.regionSize  = 0xE0000;
+}
+else
+{
+    /* CC27XXX10 (always), or CC27XXX20 default (off-chip OTA):
+     * secondary slot on external SPI flash, same pins on both devices.
+     */
+    NVS2.nvsType                               = "External"; // NVS Region Type
+    NVS2.$hardware                             = system.deviceData.board.components.MX25R8035F;
+}
 
 /* Red LED */
 LED1.$name                      = "CONFIG_LED_RED";
@@ -146,14 +179,7 @@ ble.connUpdateParamsPeripheral.reqMaxConnInt               = 50;
 ble.advSet1.$name                                         = "ti_ble5stack_broadcaster_advertisement_set0";
 ble.advSet1.advParam1.$name                               = "ti_ble5stack_broadcaster_advertisement_params0";
 
-if (deviceId.match(/cc2745r10/i))
-{
-    ble.rfDesign                                 = "LP_EM_CC2745R10_Q1";
-}
-else if (deviceId.match(/cc2755p20/i))
-{
-    ble.rfDesign                                 = "LP_EM_CC2755P20";
-}
+ble.rfDesign                                     = board;
 
 ble.genLibs = false;
 

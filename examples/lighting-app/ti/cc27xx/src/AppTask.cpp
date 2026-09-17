@@ -34,7 +34,7 @@
  #include <app/clusters/ota-requestor/DefaultOTARequestor.h>
  #include <app/clusters/ota-requestor/DefaultOTARequestorDriver.h>
  #include <app/clusters/ota-requestor/DefaultOTARequestorStorage.h>
- #include <platform/ti/cc13xx_26xx/OTAImageProcessorImpl.h>
+ #include <platform/ti/cc27xx/OTAImageProcessorImpl.h>
  #endif
  
  #include <lib/support/CHIPMem.h>
@@ -53,7 +53,6 @@
  #include <app/server/Server.h>
  #include <app/util/attribute-storage.h>
  #include <data-model-providers/codegen/Instance.h>
-
  #include <app/TestEventTriggerDelegate.h>
  #include <app/clusters/general-diagnostics-server/GenericFaultTestEventTriggerHandler.h>
  #include <platform/ti/cc13xx_26xx/DefaultTestEventTriggerDelegate.h>
@@ -252,7 +251,7 @@
  
      PLAT_LOG("Software Version: %d", CHIP_DEVICE_CONFIG_DEVICE_SOFTWARE_VERSION);
      PLAT_LOG("Software Version String: %s", CHIP_DEVICE_CONFIG_DEVICE_SOFTWARE_VERSION_STRING);
- 
+    
      CHIP_ERROR ret = PlatformMgr().InitChipStack();
      if (ret != CHIP_NO_ERROR)
      {

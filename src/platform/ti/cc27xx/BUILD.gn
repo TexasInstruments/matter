@@ -51,8 +51,9 @@ static_library("cc27xx") {
     "SystemPlatformConfig.h",
   ]
 
-  cflags = [ "-Wno-error=missing-declarations" ]
-  deps = [ "${chip_root}/src/platform/logging:headers" ]
+  cflags  = [ "-Wno-error=missing-declarations" ]
+  deps    = [ "${chip_root}/src/platform/logging:headers" ]
+  defines = []
 
   public = [
     "${chip_root}/src/credentials/CHIPCert.h",

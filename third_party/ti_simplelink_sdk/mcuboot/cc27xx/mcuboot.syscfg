@@ -1,0 +1,115 @@
+/*
+ * Copyright (c) 2026, Texas Instruments Incorporated
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * *  Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * *  Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * *  Neither the name of Texas Instruments Incorporated nor the names of
+ *    its contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ *  mcuboot.syscfg — CC27xx MCUBoot bootloader SysConfig
+ */
+
+/**
+ * Import the modules used in this configuration.
+ */
+const mcuboot = scripting.addModule("/ti/common/mcuboot");
+const CCFG    = scripting.addModule("/ti/devices/CCFG");
+const Board   = scripting.addModule("/ti/drivers/Board");
+const GPIO    = scripting.addModule("/ti/drivers/GPIO");
+const GPIO1   = GPIO.addInstance();
+const GPIO2   = GPIO.addInstance();
+const GPIO3   = GPIO.addInstance();
+const GPIO4   = GPIO.addInstance();
+
+/**
+ * Write custom configuration values to the imported modules.
+ * CC27XXX20 (2 MB devices): both slots on internal flash
+ * for on-chip OTA support.
+ * CC27XXX10 (1 MB devices): unchanged - secondary slot on external SPI
+ * flash, since the smaller device doesn't have room for two internal slots.
+ */
+const deviceId = system.deviceData.deviceId;
+
+mcuboot.mode = "overwrite";
+
+if (deviceId.match(/CC27..(R|P)20/i))
+{
+    /* CC27XXX20 (2 MB): primary in Bank 0, secondary in Bank 1.
+     * MCUBoot is 24 KB (same as X10). NVS at 0x1E0000 after secondary.
+     */
+    mcuboot.externalFlash  = false;
+    mcuboot.primaryBase1   = 0x6000;
+    mcuboot.primarySize1   = 0x0E0000;
+    mcuboot.secondaryBase1 = 0x100000;
+    mcuboot.secondarySize1 = 0x0E0000;
+}
+else
+{
+    /* CC27XXX10 (1 MB): secondary slot on external SPI flash. Primary slot
+     * starts immediately after MCUBoot at 0x6000. NVS lives after the
+     * primary slot (0xE0000-0xE6000) — same layout pattern as X20.
+     */
+    mcuboot.externalFlash  = true;
+    mcuboot.primaryBase1   = 0x6000;
+    mcuboot.primarySize1   = 0xDA000;
+    mcuboot.secondaryBase1 = 0x0;
+    mcuboot.secondarySize1 = 0xDA000;
+}
+
+CCFG.ccfgTemplate.$name = "ti_devices_CCFG_CCFGCC26XXTemplate0";
+
+/* Point bootloader vector to MCUBoot at 0x0 so ROM boots MCUBoot first */
+CCFG.bldrSetting  = "User-specific bootloader";
+CCFG.pBldrVtor    = 0x00000000;
+
+GPIO1.$hardware = system.deviceData.board.components.LED_RED;
+GPIO1.$name     = "CONFIG_GPIO_LED_0";
+
+GPIO2.$hardware = system.deviceData.board.components.LED_GREEN;
+GPIO2.$name     = "CONFIG_GPIO_LED_1";
+
+GPIO3.$hardware = system.deviceData.board.components["BTN-1"];
+GPIO3.$name     = "CONFIG_GPIO_BUTTON_0";
+
+GPIO4.$hardware = system.deviceData.board.components["BTN-2"];
+GPIO4.$name     = "CONFIG_GPIO_BUTTON_1";
+
+/**
+ * References between modules
+ */
+CCFG.defaultLfoscCompProfile = null;
+
+/**
+ * Pinmux solution for unlocked pins/peripherals. This ensures that minor changes to the automatic solver in a future
+ * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
+ * re-solve from scratch.
+ */
+GPIO1.gpioPin.$suggestSolution = "boosterpack.36";
+GPIO2.gpioPin.$suggestSolution = "boosterpack.19";
+GPIO3.gpioPin.$suggestSolution = "boosterpack.30";
+GPIO4.gpioPin.$suggestSolution = "boosterpack.40";
