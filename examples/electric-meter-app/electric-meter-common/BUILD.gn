@@ -1,0 +1,59 @@
+# Copyright (c) 2026 Project CHIP Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build_overrides/chip.gni")
+
+energy_gateway_dir = "${chip_root}/examples/energy-gateway-app"
+
+declare_args() {
+  # The chip_data_model target of the board, which provides the generated
+  # zap-generated headers the meter logic compiles against.
+  electric_meter_data_model = ""
+}
+
+assert(electric_meter_data_model != "",
+       "Set electric_meter_data_model to the board's chip_data_model target")
+
+config("config") {
+  include_dirs = [
+    "include",
+    "${energy_gateway_dir}/commodity-price/include",
+    "${energy_gateway_dir}/commodity-tariff/include",
+  ]
+}
+
+# Meter logic shared by all platforms.
+source_set("electric-meter-lib") {
+  sources = [
+    "${energy_gateway_dir}/commodity-price/src/CommodityPriceDelegate.cpp",
+    "${energy_gateway_dir}/commodity-tariff/src/CommodityTariffInstance.cpp",
+    "include/DemoTariffs.h",
+    "include/MeterPoint.h",
+    "include/SimulatedLoad.h",
+    "include/UtilityMeter.h",
+    "src/MeterPoint.cpp",
+    "src/SimulatedLoad.cpp",
+    "src/UtilityMeter.cpp",
+  ]
+
+  public_configs = [ ":config" ]
+
+  public_deps = [
+    electric_meter_data_model,
+    "${chip_root}/examples/energy-management/electrical-sensor:electrical-sensor",
+    "${chip_root}/src/app",
+    "${chip_root}/src/lib/core",
+    "${chip_root}/src/system",
+  ]
+}

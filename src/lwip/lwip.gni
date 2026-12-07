@@ -19,4 +19,9 @@ declare_args() {
 
   # lwIP platform: standalone, freertos.
   lwip_platform = ""
+
+  # cc35xx only: sync the real-time clock over SNTP (lwIP SNTP client + DNS).
+  # cc35xx has no RTC, so apps that need wall-clock time (e.g. EVSE/DEM) must
+  # enable this. Off by default; adds about 5 KB of flash when enabled.
+  chip_cc35xx_enable_sntp = false
 }
