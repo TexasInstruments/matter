@@ -38,19 +38,24 @@ FLASH_FACTORY_DATA_LENGTH = 0x1000;
 /* For OTA with factory data: Allocate 2 MB flash (0x200000)
  * Layout:
  * 0x0-0x6000 (MCUBoot), 0x6000-0xE6000 (Primary slot),
- * 0x100000-0x1E0000 (Secondary slot, Bank 1),
- * 0x1E0000-0x1E6000 (NVS), 0x1E6000-0x1E8000 (KeyStore),
- * 0x1E8000+ (HSM), 0x1FF000-0x200000 (Factory Data)
+ * 0xFF000-0x100000 (Factory Data, in the unused gap before the
+ * bank-aligned secondary slot), 0x100000-0x1E0000 (Secondary slot,
+ * Bank 1), 0x1E0000-0x1E6000 (NVS), 0x1E6000-0x1E8000 (KeyStore),
+ * 0x1E8000-0x200000 (HSM, fixed by silicon - must not be touched)
  */
 
 MEMORY
 {
 
 
-    /* Full 2 MB flash for OTA support with factory data */
-    FLASH (RX) : ORIGIN = 0x0, LENGTH = 0x1FF000
+    /* Primary slot (MCUBoot + app code) - bounded at 0xE6000 so app
+     * growth cannot overflow into the factory data region placed after it. */
+    FLASH_APP_PRIMARY (RX) : ORIGIN = 0x0, LENGTH = 0xE6000
 
-    FLASH_FACTORY_DATA (R) : ORIGIN = 0x1FF000, LENGTH = 0x1000
+    /* Secondary slot + NVS + KeyStore - ends before the HSM region at 0x1E8000. */
+    FLASH_APP_SECONDARY_NVS (RX) : ORIGIN = 0x100000, LENGTH = 0xE8000
+
+    FLASH_FACTORY_DATA (R) : ORIGIN = 0xFF000, LENGTH = 0x1000
     /*
      * Customer Configuration Area and Bootloader Backdoor configuration in
      * flash.
@@ -77,15 +82,16 @@ MEMORY
     LOG_PTR  (R) : ORIGIN = 0x94000008, LENGTH = 0x40000
 }
 
-REGION_ALIAS("REGION_TEXT", FLASH);
+REGION_ALIAS("REGION_TEXT", FLASH_APP_PRIMARY);
 REGION_ALIAS("REGION_FACTORY_DATA", FLASH_FACTORY_DATA);
+REGION_ALIAS("REGION_SECONDARY_NVS", FLASH_APP_SECONDARY_NVS);
 REGION_ALIAS("REGION_BSS", SRAM);
 REGION_ALIAS("REGION_DATA", SRAM);
 REGION_ALIAS("REGION_STACK", SRAM);
 REGION_ALIAS("REGION_HEAP", SRAM);
 REGION_ALIAS("REGION_LOG", LOG_DATA);
-REGION_ALIAS("REGION_ARM_EXIDX", FLASH);
-REGION_ALIAS("REGION_ARM_EXTAB", FLASH);
+REGION_ALIAS("REGION_ARM_EXIDX", FLASH_APP_PRIMARY);
+REGION_ALIAS("REGION_ARM_EXTAB", FLASH_APP_PRIMARY);
 
 SECTIONS {
 
@@ -110,7 +116,7 @@ SECTIONS {
 
     /* Define base address for the DAC arrays and struct */
     PROVIDE (_factory_data_base_address =
-        DEFINED(_factory_data_base_address) ? _factory_data_base_address : 0xE7000);
+        DEFINED(_factory_data_base_address) ? _factory_data_base_address : 0xFF000);
 
     .factory_data(_factory_data_base_address) : AT (_factory_data_base_address) {
         KEEP (*(.factory_data_struct))
@@ -272,7 +278,7 @@ SECTIONS {
     /* NVS at 0x1E0000 (after secondary slot, before KeyStore at 0x1E6000) */
     .nvs (0x1E0000) (NOLOAD) : AT (0x1E0000) ALIGN(0x1000) {
         *(.nvs)
-    } > REGION_TEXT
+    } > REGION_SECONDARY_NVS
 
     .ccfg : {
         KEEP (*(.ccfg))

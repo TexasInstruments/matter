@@ -155,6 +155,7 @@ void BLEManagerImpl::_Shutdown()
     {
         ble_gap_ext_adv_stop(kAdvInstance);
     }
+    CancelSlowAdvertisingTimer();
     mFlags.ClearAll();
     mServiceMode = ConnectivityManager::kCHIPoBLEServiceMode_Disabled;
 }
@@ -650,6 +651,23 @@ void BLEManagerImpl::DriveBLEState(intptr_t /* arg */)
     sInstance.DriveBLEState();
 }
 
+void BLEManagerImpl::StartSlowAdvertisingTimer()
+{
+    DeviceLayer::SystemLayer().StartTimer(System::Clock::Milliseconds32(CHIP_DEVICE_CONFIG_BLE_ADVERTISING_INTERVAL_CHANGE_TIME),
+                                          HandleSlowBLEAdvertisementInterval, this);
+}
+
+void BLEManagerImpl::CancelSlowAdvertisingTimer()
+{
+    DeviceLayer::SystemLayer().CancelTimer(HandleSlowBLEAdvertisementInterval, this);
+}
+
+void BLEManagerImpl::HandleSlowBLEAdvertisementInterval(System::Layer * layer, void * param)
+{
+    BLEMgr().SetAdvertisingMode(BLEAdvertisingMode::kSlowAdvertising);
+    ChipLogProgress(DeviceLayer, "CHIPoBLE advertising mode changed to slow");
+}
+
 void BLEManagerImpl::DriveBLEState()
 {
     CHIP_ERROR err = CHIP_NO_ERROR;
@@ -678,6 +696,12 @@ void BLEManagerImpl::DriveBLEState()
                 {
                     mFlags.Set(Flags::kAdvertising);
 
+                    if (mFlags.Has(Flags::kFastAdvertisingEnabled))
+                    {
+                        // Start a timer to switch BLE advertising from fast to slow interval
+                        StartSlowAdvertisingTimer();
+                    }
+
                     ChipDeviceEvent advChange;
                     advChange.Type                             = DeviceEventType::kCHIPoBLEAdvertisingChange;
                     advChange.CHIPoBLEAdvertisingChange.Result = kActivity_Started;
@@ -692,6 +716,7 @@ void BLEManagerImpl::DriveBLEState()
             SuccessOrExit(err);
 
             mFlags.Clear(Flags::kAdvertising);
+            CancelSlowAdvertisingTimer();
         }
     }
     else if (mFlags.Has(Flags::kAdvertising))
@@ -701,6 +726,7 @@ void BLEManagerImpl::DriveBLEState()
 
         mFlags.Clear(Flags::kAdvertising);
         mFlags.Set(Flags::kFastAdvertisingEnabled, true);
+        CancelSlowAdvertisingTimer();
 
         ChipLogProgress(DeviceLayer, "CHIPoBLE advertising stopped (BLE disabled)");
 
@@ -866,6 +892,7 @@ void BLEManagerImpl::HandleGAPConnect(intptr_t connHandle)
     {
         sInstance.StopAdvertising();
         sInstance.mFlags.Clear(Flags::kAdvertising);
+        sInstance.CancelSlowAdvertisingTimer();
         ChipLogProgress(DeviceLayer, "CHIPoBLE advertising stopped (max connections)");
     }
 }

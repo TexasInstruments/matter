@@ -7,16 +7,16 @@
 - XDS110 Programmer/Debugger
 
 **Software:**
-- Ubuntu 22.04 (host machine)
-- SimpleLink Wi-Fi SDK `10.20.00.39`
-- SysConfig `1.28.0`
-- SimpleLink Wi-Fi Toolbox `4.3.23`
+- Ubuntu 24.04 (host machine)
+- SimpleLink Wi-Fi SDK `10.30.00.18`
+- SysConfig `1.29.2`
+- SimpleLink Wi-Fi Toolbox `4.4.14`
 - cmake `3.21.3`
 - arm gnu toolchain `12.3.rel1`
 
 > **Note:** 
->- The SimpleLink Wi-Fi SDK `10.20.00.39` is included as a git submodule and fetched via `checkout_submodules.py`
->- SysConfig and SimpleLink Wi-Fi Toolbox can be either installed separately or can be installed with SimpleLink Wi-Fi SDK `10.20.00.39` installer.
+>- The SimpleLink Wi-Fi SDK `10.30.00.18` is included as a git submodule and fetched via `checkout_submodules.py`
+>- SysConfig and SimpleLink Wi-Fi Toolbox can be either installed separately or can be installed with SimpleLink Wi-Fi SDK `10.30.00.18` installer. The SDK installer provides a Toolbox that runs on Ubuntu 24.04.
 
 ---
 
@@ -30,7 +30,7 @@ The TI CC35XX currently supports the **lighting-app** example demonstrating the 
 
 ## 1. Install Build Dependencies
 
-> **Note:** The following steps assume a Linux host running **Ubuntu 22.04**.
+> **Note:** The following steps assume a Linux host running **Ubuntu 24.04**.
 
 ```bash
 sudo apt-get install git gcc g++ pkg-config libssl-dev libdbus-1-dev libglib2.0-dev \
@@ -46,7 +46,7 @@ git clone https://github.com/TexasInstruments/matter.git
 cd matter
 
 # Checkout the latest available Matter v1.5 release tag with CC35xx support
-git checkout matter-v1.5-ti-1.1-ea.2
+git checkout matter-v1.5-ti-1.3
 
 # Pull platform submodules
 # The linux platform is included to support building the chip-tool and ota-provider examples on the host machine

@@ -128,6 +128,11 @@ private:
     static void DriveBLEState(intptr_t arg);
     void        DriveBLEState();
 
+    // Fast-to-slow advertising interval switch — runs on CHIP task
+    void        StartSlowAdvertisingTimer();
+    void        CancelSlowAdvertisingTimer();
+    static void HandleSlowBLEAdvertisementInterval(System::Layer * layer, void * param);
+
     // NimBLE host task entry point
     static void HandleNimBLEHostTask(void * param);
 
